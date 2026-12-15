@@ -17,23 +17,41 @@ h3{color:var(--navy)}
 .note{color:var(--muted);font-size:14px}
 .tag{font-weight:700;color:var(--navy2)}
 
-/* 헤더: 로고·기관명·강사전용 겹침 방지 */
-.site-header{position:sticky;top:0;z-index:20;background:rgba(253,247,233,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
-.header-inner{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;flex:1}
-.brand img{flex:none;width:92px;height:44px;object-fit:contain;background:var(--navy);border-radius:10px;padding:5px 8px}
-.brand-name{font-weight:800;color:var(--navy);font-size:19px;white-space:nowrap}
-.instructor-btn{flex:none;background:var(--yellow);color:var(--navy);font-weight:800;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:15px}
-.main-nav{max-width:1080px;margin:0 auto;padding:0 16px 12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
-.main-nav a{flex:none;text-decoration:none;font-weight:700;color:var(--navy);background:#fff;border:1px solid var(--line);padding:8px 16px;border-radius:999px}
-.main-nav a.active{background:var(--navy);color:#fff}
+/* 헤더: 기존 홈페이지처럼 진한 네이비, 로고·기관명·강사전용 겹침 방지 */
+.site-header{position:sticky;top:0;z-index:20;background:#0a2a47;border-bottom:1px solid #0a2a47}
+.header-inner{max-width:1080px;margin:0 auto;padding:14px 16px 10px;display:flex;align-items:center;gap:12px}
+.brand{display:flex;align-items:center;gap:14px;text-decoration:none;min-width:0;flex:1}
+.brand img{flex:none;width:104px;height:40px;object-fit:contain}
+.brand-name{font-weight:800;color:#fff;font-size:19px;white-space:nowrap;border-left:1px solid rgba(255,255,255,.35);padding-left:14px}
+.instructor-btn{flex:none;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);font-weight:700;text-decoration:none;padding:8px 14px;border-radius:999px;font-size:14px}
+.main-nav{max-width:1080px;margin:0 auto;padding:0 16px 14px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.main-nav a{flex:none;text-decoration:none;font-weight:700;color:#dbe7f3;background:transparent;border:1px solid rgba(255,255,255,.25);padding:7px 15px;border-radius:999px}
+.main-nav a.active{background:var(--yellow);border-color:var(--yellow);color:var(--navy)}
 @media(max-width:560px){
-  .brand img{width:72px;height:36px}
-  .brand-name{font-size:16px}
-  .instructor-btn{padding:7px 12px;font-size:14px}
+  .header-inner{padding:12px 14px 8px;gap:8px}
+  .brand{gap:9px}
+  .brand img{width:76px;height:30px}
+  .brand-name{font-size:15px;padding-left:9px}
+  .instructor-btn{padding:6px 10px;font-size:13px}
+  .main-nav{padding:0 14px 12px}
 }
 
-.hero{padding:48px 20px 10px}
+/* 홈 히어로: 기존 홈페이지 네이비 첫 화면 */
+.hero-band{background:#0a2a47;color:#fff}
+.hero{padding:64px 20px 72px;text-align:center}
+.hero-eyebrow{color:#63d6a4;font-weight:800;font-size:clamp(15px,2.6vw,20px);margin:0 0 18px}
+.hero h1{color:#fff;font-size:clamp(38px,7vw,64px);line-height:1.18;margin:0 0 22px;letter-spacing:-.02em}
+.hero-accent{color:#f5b921}
+.hero .lead{color:#e8eff7;font-size:clamp(16px,2.8vw,20px);line-height:1.75;max-width:760px;margin:0 auto}
+.hero-btns{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:36px}
+.hero-btns .btn{min-width:min(340px,86vw);text-align:center;padding:16px 28px;font-size:18px;border-radius:16px}
+.btn.hero-primary{background:#f5b921;color:#12283f}
+.btn.hero-outline{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.75)}
+.cert-strip{background:#f5b921;color:#12283f}
+.cert-strip-inner{padding-top:22px;padding-bottom:22px}
+.cert-strip p{margin:0;font-size:clamp(17px,3vw,22px);line-height:1.55}
+.cert-strip-link{display:inline-block;margin-top:14px;color:#12283f;font-weight:800;font-size:19px;text-decoration:none;border-bottom:3px solid #12283f;padding-bottom:3px}
+@media(max-width:560px){.hero{padding:48px 18px 56px}.hero-btns{margin-top:30px}}
 .cta-card{background:linear-gradient(135deg,#dcebfb,#fff3cf);border:1px solid var(--line);border-radius:24px;padding:26px;margin:26px 0 16px}
 .cta-label{font-weight:700;color:var(--navy2);margin:0}
 .cta-card h2{margin:.3em 0}
@@ -106,4 +124,4 @@ code{background:#f3ead2;padding:1px 6px;border-radius:6px}
 .mockup img{max-width:130px;max-height:130px}
 .site-footer{margin-top:40px;background:var(--navy);color:#dbe7f3;padding:30px 0}
 .site-footer a{color:var(--yellow);font-weight:700}
-@media(max-width:560px){.section{padding:30px 16px}.hero{padding:34px 16px 4px}.wrap{padding:0 16px}}
+@media(max-width:560px){.section{padding:30px 16px}.wrap{padding:0 16px}.cert-strip-inner{padding-left:16px;padding-right:16px}}
