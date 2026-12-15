@@ -1,0 +1,530 @@
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const config=window.KEFA_CONFIG||{};
+
+/* ---------- 페이지 전환 ---------- */
+const PAGES=["home","method","field","cert","faq","instructor"];
+function showPage(){
+  let page=(location.hash||"#home").slice(1);
+  if(!PAGES.includes(page)) page="home";
+  $$(".page").forEach(p=>p.hidden=p.dataset.page!==page);
+  $$("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===page));
+  window.scrollTo({top:0});
+}
+addEventListener("hashchange",showPage);
+
+/* ---------- 교육 현장 월별 기록 (기존 홈페이지 내용) ---------- */
+// [월, [[날짜, 기관, 지역, 강사]], ...] 강사가 비어 있으면 기존 홈페이지에 강사 표기가 없던 기록
+const RECORDS=[
+["2026년 12월 · 1회",[["12.10","강원중학교","","임종원 · 김미해 · 김옥경 · 유솔잎 · 이은진 · 주효서"]]],
+["2026년 11월 · 8회",[
+["11.2","평택","경기 평택","임종원 · 김옥경"],["11.6","수봉도서관","인천","임종원 · 김옥경 · 유솔잎"],
+["11.7","천안청소년","충남 천안","임종원 · 김미해 · 김옥경 · 이은진"],["11.10","삼산도서관","인천",""],
+["11.11","파주","경기 파주","임종원 · 김미해 · 유솔잎 · 주효서"],["11.13","서창도서관","인천","임종원 · 김옥경 · 이지혜 · 주효서"],
+["11.18","파주","경기 파주","임종원 · 김옥경 · 유솔잎 · 주효서"],["11.25","파주","경기 파주","임종원 · 김미해 · 유솔잎 · 주효서"]]],
+["2026년 10월 · 10회",[
+["10.13","대구 3회차","대구","임종원 · 주효서"],["10.14","율목도서관","인천","임종원 · 김옥경 · 유솔잎"],
+["10.14","서운도서관","인천","임종원 · 김옥경 · 유솔잎"],["10.16","파주","경기 파주","임종원 · 김옥경 · 유솔잎"],
+["10.19","평택","경기 평택","임종원 · 김옥경"],["10.20","대구 4회차","대구","임종원 · 주효서"],
+["10.21","파주","경기 파주","임종원 · 김옥경 · 유솔잎 · 주효서"],["10.26","평택","경기 평택","임종원 · 김옥경"],
+["10.27","대구 5회차","대구","임종원 · 주효서"],["10.29","논산","충남 논산","임종원 · 김미해 · 김옥경 · 유솔잎 · 이지혜 · 정해영"]]],
+["2026년 9월 · 8회",[
+["9.3","검암도서관","인천","임종원 · 김옥경 · 유솔잎 · 주효서"],["9.8","삼산도서관","인천","임종원 · 이은진 · 정해영 · 주효서"],
+["9.10","수봉도서관","인천","임종원 · 김옥경 · 유솔잎 · 주효서"],["9.11","파주","경기 파주","임종원 · 김옥경 · 유솔잎 · 주효서"],
+["9.15","대구 1회차","대구","임종원 · 주효서"],["9.16","국제송도도서관","인천","임종원 · 김미해 · 김옥경 · 유솔잎"],
+["9.16","화도진도서관","인천","임종원 · 김미해 · 김옥경 · 유솔잎"],["9.29","대구 2회차","대구","임종원 · 주효서"]]],
+["2026년 7월 · 4회",[
+["7.6","인천생활과학고","인천",""],["7.7","서창도서관","인천",""],["7.11","숭의누리도서관","인천",""],["7.13","인천금융고","인천",""]]],
+["2026년 6월 · 3회",[
+["6.11","검암도서관","인천",""],["6.19","인천뷰티예술고","인천",""],["6.23","청라국제도서관","인천",""]]],
+["2026년 5월 · 4회",[
+["5.22","서운도서관","인천",""],["5.22","화도진도서관","인천",""],["5.26","인천비즈니스고","인천",""],["5.26","남동논현도서관","인천",""]]],
+["2025년 11월 · 1회",[["11.28","송도국제도시도서관","인천 · 일반시민","임종원 · 김미해 · 정해영 · 황유진"]]],
+["2025년 10월 · 3회",[
+["10.2","인천해사고","인천 · 기관과 2학년",""],["10.20","재능대학교 (부평어울림센터)","인천 · 청년","임종원 · 김미해 · 정해영 · 주효서"],
+["10.30","인천해사고","인천 · 항해과 2학년",""]]],
+["2025년 8월 · 2회",[
+["8.11","청년일자리센터 (제물포스마트타운)","인천",""],
+["8.28","인천고용복지플러스센터 (제물포스마트타운)","인천","임종원 · 김미해 · 김재용 · 정해영"]]],
+["2025년 7월 · 1회",[["7.21","인천생활과학고","인천 · 3학년","임종원 · 김미해 · 정해영 · 주효서"]]],
+["2025년 6월 · 2회",[
+["6.13","한국폴리텍대학 인천캠퍼스","인천 · 성인","임종원 · 김미해 · 신현정"],
+["6.20","한국폴리텍대학 인천캠퍼스","인천 · 성인","임종원 · 주효서"]]],
+["2025년 5월 · 2회",[
+["5.30","한국폴리텍대학 인천캠퍼스","인천 · 성인",""],
+["5.30","청년일자리센터 (제물포스마트타운)","인천 · 청년",""]]]
+];
+function renderRecords(){
+  const box=$("#monthlyRecords"); if(!box) return;
+  box.innerHTML=RECORDS.map(([month,items],i)=>`
+    <details class="month" ${i===0?"open":""}>
+      <summary>${month}</summary>
+      <ul>${items.map(([date,place,region,teachers])=>`
+        <li><span class="date">${date}</span><span class="place">${place}</span>
+        ${region?`<span class="region">${region}</span>`:""}
+        ${teachers?`<button type="button" class="teacher-btn" aria-expanded="false">강사 보기</button>
+        <span class="teachers" hidden>${teachers}</span>`:""}
+        </li>`).join("")}</ul>
+    </details>`).join("");
+  $$(".teacher-btn",box).forEach(btn=>btn.addEventListener("click",()=>{
+    const t=btn.parentElement.querySelector(".teachers");
+    const open=t.hidden; t.hidden=!open;
+    btn.textContent=open?"접기":"강사 보기";
+    btn.setAttribute("aria-expanded",String(open));
+  }));
+}
+
+/* ---------- FAQ (기존 홈페이지 내용) ---------- */
+const FAQ=[
+["정식 등록된 교육기관인가요?","네, 한국경제금융교육원은 2021년 설립된 사업자 등록 교육기관입니다. 경제교육 및 강사 양성, 보드게임 기반 교육 콘텐츠 개발, 온라인 교육 서비스를 제공하는 정식 교육 전문 기관입니다."],
+["민간자격이면 국가 공인 자격과 다른가요?","민간자격은 국가가 직접 인정하는 자격은 아닙니다. 다만, 한국직업능력연구원에 정식 등록된 민간자격은 법적 근거를 갖추며, 교육 현장에서 전문성을 입증하는 수단으로 활용됩니다. 한국경제금융교육원의 경제교육지도사는 민간자격으로 등록이 완료되었습니다(등록번호 2026-002819)."],
+["지금 바로 자격을 취득할 수 있나요?","1기 2급 과정은 이미 진행되었고, 2기는 예정되어 있습니다. 2기는 2027년 1월 진행 예정이며, 자세한 일정은 별도로 안내해 드리니 관심 등록을 해주시면 우선 안내를 받으실 수 있습니다."],
+["경제교육지도사가 되면 어디서 활동할 수 있나요?","유아 교육기관, 초·중·고 학교, 평생교육원, 지역 문화센터, 기업 교육 프로그램 등 다양한 현장에서 경제교육 강사로 활동할 수 있습니다. 단, 자격 취득 자체가 채용을 보장하는 것은 아니며, 개인의 역량과 기관의 채용 방침에 따라 달라질 수 있습니다."],
+["경제나 교육 전공이 아니어도 가능한가요?","전공과 무관하게 경제교육에 대한 관심과 학습 의지가 있다면 누구나 도전할 수 있도록 설계 중입니다. 다만, 교육 현장 경험이나 기초 경제 이해도에 따라 학습 난이도가 달라질 수 있습니다."],
+["2급과 1급 중 어떤 것부터 취득해야 하나요?","원칙적으로 2급부터 시작하는 것을 권장합니다. 1급은 2급 취득자 또는 이에 준하는 교육 경력자를 대상으로 하며, 보다 심화된 교육 설계 및 컨설팅 역량을 다룹니다. 1급은 2급을 먼저 진행해, 2급 과정을 충분히 이수하신 분께 오픈할 예정입니다."],
+["이 자격증이 있으면 재테크나 투자 조언을 할 수 있나요?","아닙니다. 경제교육지도사는 교육 전문 자격이며, 금융상품 판매나 투자 자문 자격과는 무관합니다. 특정 금융상품을 추천하거나 개인 재무설계를 대행하는 활동은 별도의 법적 자격이 필요합니다."],
+["교육 과정 비용은 어떻게 되나요?","1기 2급 과정은 30만원으로 진행되었고, 2기 2급 과정도 30만원으로 예정되어 있습니다. 1급 과정의 비용은 향후 공지를 통해 안내 드리겠습니다."],
+["자격 갱신이나 보수 교육이 필요한가요?","네, 교육 품질 유지를 위해 보수 교육을 연 2회 실시합니다. 상반기 1회, 하반기 1회 진행됩니다."],
+["온라인으로도 수강이 가능한가요?","교육 방식(대면/온라인/블렌디드)은 커리큘럼 설계 과정에서 결정됩니다. 체험형 교육의 특성상 일부는 대면이 필요할 수 있으나, 이론 과정 등은 온라인 병행을 검토 중입니다."],
+["자격을 취득하면 바로 강사로 취업이 보장되나요?","자격 취득이 취업을 보장하지는 않습니다. 경제교육지도사는 교육 현장에서의 전문성을 입증하는 수단이며, 실제 채용 여부는 개인 역량, 경력, 해당 기관의 채용 방침에 따라 달라집니다."]
+];
+function renderFaq(){
+  const box=$("#faqList"); if(!box) return;
+  box.innerHTML=FAQ.map(([q,a])=>`<details class="faq"><summary>${q}</summary><p>${a}</p></details>`).join("");
+}
+
+/* ---------- Supabase (설정했을 때만 로드) ---------- */
+let supabaseClient=null;
+function supabaseConfigured(){return Boolean(config.supabaseUrl&&config.supabaseAnonKey);}
+async function getSupabase(){
+  if(supabaseClient) return supabaseClient;
+  if(!supabaseConfigured()) return null;
+  if(!window.supabase){
+    await new Promise((resolve,reject)=>{
+      const s=document.createElement("script");
+      s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+      s.onload=resolve; s.onerror=reject; document.head.appendChild(s);
+    });
+  }
+  supabaseClient=window.supabase.createClient(config.supabaseUrl,config.supabaseAnonKey);
+  return supabaseClient;
+}
+
+/* ---------- 문의 ---------- */
+async function submitInquiry(e){
+  e.preventDefault();
+  const status=$("#inquiryStatus"), data=Object.fromEntries(new FormData(e.target).entries());
+  const sb=await getSupabase().catch(()=>null);
+  if(sb){
+    const {error}=await sb.from("inquiries").insert({
+      name:data.name, phone:data.phone, org:data.org||null,
+      type:data.type, message:data.message
+    });
+    status.textContent=error?"문의 저장에 실패했습니다. 카카오톡으로 문의해 주세요.":"문의가 접수되었습니다. 감사합니다.";
+    if(!error) e.target.reset();
+  }else{
+    // 설정 전에는 접수된 것처럼 속이지 않고, 카카오톡 안내와 함께 이 브라우저에만 임시 저장
+    const drafts=JSON.parse(localStorage.getItem("kefa_inquiry_drafts")||"[]");
+    drafts.push({...data,at:new Date().toISOString()});
+    localStorage.setItem("kefa_inquiry_drafts",JSON.stringify(drafts));
+    status.textContent="아직 문의 저장 연결 전이라 이 브라우저에만 임시 저장했습니다. 빠른 상담은 카카오톡으로 문의해 주세요.";
+  }
+}
+
+/* ---------- 강사 로그인: Supabase Auth + Google OAuth + 관리자 승인 ---------- */
+let currentUser=null, currentIsAdmin=false, currentApplication=null, previewMode=false;
+
+async function googleLogin(){
+  const status=$("#loginStatus");
+  const sb=await getSupabase().catch(()=>null);
+  if(!sb){
+    status.textContent="아직 구글 로그인 연결 전입니다. config.js에 Supabase 값을 넣으면 실제 구글 로그인이 됩니다. (README 참고)";
+    return;
+  }
+  const redirectTo=config.authRedirectTo||(location.origin+location.pathname+"#instructor");
+  const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo}});
+  if(error) status.textContent="구글 로그인을 시작하지 못했습니다: "+error.message;
+}
+
+async function checkInstructorAccess(){
+  const sb=await getSupabase().catch(()=>null);
+  if(!sb) return;
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session) return;
+  currentUser=session.user;
+  const email=currentUser.email||"";
+
+  // 1) 관리자 여부: admins 테이블에 로그인 이메일이 있으면 관리자
+  const adminRes=await sb.from("admins").select("email,name").eq("email",email).maybeSingle();
+  if(!adminRes.error&&adminRes.data){
+    currentIsAdmin=true;
+    enterInstructor(`${adminRes.data.name||email} 관리자님`,true);
+    loadNotices(); loadInquiries(); loadPhotos(); loadApplications();
+    return;
+  }
+  currentIsAdmin=false;
+
+  // 2) 일반 강사: 본인 승인 신청 상태 확인
+  const appRes=await sb.from("instructor_applications")
+    .select("*").eq("user_id",currentUser.id).maybeSingle();
+  if(appRes.error){
+    showApplicationPanel(null);
+    $("#applicationStatus").textContent="신청 상태를 불러오지 못했습니다. 잠시 후 다시 로그인해 주세요.";
+    return;
+  }
+  currentApplication=appRes.data||null;
+  if(currentApplication&&currentApplication.status==="approved"){
+    enterInstructor(`${currentApplication.name||email} 강사님`,false);
+    loadNotices(); loadInquiries(); loadPhotos();
+    return;
+  }
+  // 미신청/대기 중/거절: 강사 화면 대신 승인 신청 화면
+  showApplicationPanel(currentApplication);
+}
+
+function showApplicationPanel(application){
+  $("#loginPanel").hidden=true;
+  $("#instructorApp").hidden=true;
+  $("#applicationPanel").hidden=false;
+  const email=currentUser?.email||application?.email||"";
+  $("#applicationEmail").textContent=email?`로그인 계정: ${email}`:"";
+  const nameInput=$("#applicationName"), phoneInput=$("#applicationPhone"),
+        messageInput=$("#applicationMessage"), submitBtn=$("#applicationSubmitBtn"),
+        intro=$("#applicationIntro"), status=$("#applicationStatus");
+  if(application){
+    nameInput.value=application.name||"";
+    phoneInput.value=application.phone||"";
+    messageInput.value=application.message||"";
+  }else{
+    const meta=currentUser?.user_metadata||{};
+    nameInput.value=meta.full_name||meta.name||"";
+  }
+  if(application&&application.status==="pending"){
+    intro.textContent="승인 신청이 접수되어 관리자 확인을 기다리고 있습니다. 승인되면 강사 화면이 열립니다.";
+    status.textContent="현재 상태: 승인 대기 중";
+    submitBtn.textContent="신청 내용 수정하기";
+  }else if(application&&application.status==="rejected"){
+    intro.textContent="이전 신청이 승인되지 않았습니다. 내용을 고쳐 다시 신청할 수 있습니다.";
+    status.textContent="현재 상태: 승인되지 않음";
+    submitBtn.textContent="다시 신청하기";
+  }else{
+    intro.textContent="구글 로그인이 확인됐습니다. 아래 내용을 남겨 주시면 관리자가 확인 후 승인해 드립니다.";
+    status.textContent="";
+    submitBtn.textContent="승인 신청하기";
+  }
+}
+
+async function submitApplication(e){
+  e.preventDefault();
+  const status=$("#applicationStatus");
+  const sb=await getSupabase().catch(()=>null);
+  if(!sb||!currentUser){
+    status.textContent="아직 로그인 연결 전이라 신청을 저장할 수 없습니다.";
+    return;
+  }
+  const payload={
+    user_id:currentUser.id,
+    email:currentUser.email,
+    name:$("#applicationName").value.trim(),
+    phone:$("#applicationPhone").value.trim()||null,
+    message:$("#applicationMessage").value.trim()||null,
+    status:"pending",
+    reviewed_by:null,
+    reviewed_at:null,
+    updated_at:new Date().toISOString()
+  };
+  if(!payload.name){status.textContent="이름을 입력해 주세요.";return;}
+  let result;
+  if(currentApplication){
+    result=await sb.from("instructor_applications")
+      .update(payload).eq("id",currentApplication.id).select("*").maybeSingle();
+  }else{
+    result=await sb.from("instructor_applications")
+      .insert(payload).select("*").maybeSingle();
+  }
+  if(result.error){
+    status.textContent="신청 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    return;
+  }
+  currentApplication=result.data||{...payload,id:currentApplication?.id};
+  showApplicationPanel(currentApplication);
+  $("#applicationStatus").textContent="승인 신청이 접수됐습니다. 관리자 승인 후 강사 화면을 사용할 수 있습니다.";
+}
+
+/* ---------- 관리자: 승인 신청 목록 ---------- */
+const APPLICATION_STATUS_LABEL={pending:"승인 대기 중",approved:"승인됨",rejected:"거절됨"};
+async function loadApplications(){
+  const box=$("#applicationList"); if(!box) return;
+  const sb=previewMode?null:await getSupabase().catch(()=>null);
+  if(!sb){
+    // 배포 전 미리보기에서만 보이는 예시 (실제 데이터 아님)
+    box.innerHTML=`<article class="card application-card">
+      <h3>예시 신청 · 홍길동</h3>
+      <p class="status">승인 대기 중</p>
+      <p>teacher@example.com · 010-0000-0000</p>
+      <p>경제교육지도사 수료, 수업 가능합니다.</p>
+      <p class="note">미리보기 예시입니다. 실제 신청은 Supabase 연결 후 표시됩니다.</p></article>`;
+    return;
+  }
+  if(!currentIsAdmin) return;
+  const {data,error}=await sb.from("instructor_applications")
+    .select("*").order("created_at",{ascending:false});
+  if(error){box.innerHTML="<p class='note'>신청 목록을 불러오지 못했습니다.</p>";return;}
+  if(!data||!data.length){box.innerHTML="<p class='note'>아직 승인 신청이 없습니다.</p>";return;}
+  box.innerHTML=data.map(a=>`
+    <article class="card application-card">
+      <h3>${escapeHtml(a.name||"이름 없음")}</h3>
+      <p class="status">${APPLICATION_STATUS_LABEL[a.status]||escapeHtml(a.status)}</p>
+      <p>${escapeHtml(a.email||"")}${a.phone?" · "+escapeHtml(a.phone):""}</p>
+      ${a.message?`<p>${escapeHtml(a.message)}</p>`:""}
+      <p class="note">신청일 ${new Date(a.created_at).toLocaleString("ko-KR")}${
+        a.reviewed_at?` · 처리일 ${new Date(a.reviewed_at).toLocaleString("ko-KR")}`:""}</p>
+      <div class="btn-row">
+        <button class="btn primary small" type="button" data-review-id="${a.id}" data-review-status="approved" ${a.status==="approved"?"disabled":""}>승인</button>
+        <button class="btn ghost small" type="button" data-review-id="${a.id}" data-review-status="rejected" ${a.status==="rejected"?"disabled":""}>거절</button>
+      </div>
+    </article>`).join("");
+  $$("[data-review-id]",box).forEach(btn=>btn.addEventListener("click",()=>
+    reviewApplication(btn.dataset.reviewId,btn.dataset.reviewStatus)));
+}
+async function reviewApplication(id,status){
+  const note=$("#applicationsStatus");
+  const sb=await getSupabase().catch(()=>null);
+  if(previewMode||!sb||!currentIsAdmin){note.textContent="미리보기에서는 승인/거절할 수 없습니다. 실제 관리자 로그인 후 처리하세요.";return;}
+  const {error}=await sb.from("instructor_applications").update({
+    status,
+    reviewed_by:currentUser?.email||null,
+    reviewed_at:new Date().toISOString(),
+    updated_at:new Date().toISOString()
+  }).eq("id",id);
+  note.textContent=error
+    ?"처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    :(status==="approved"?"승인했습니다. 해당 강사가 강사 화면을 사용할 수 있습니다.":"거절했습니다. 해당 강사는 다시 신청할 수 있습니다.");
+  if(!error) loadApplications();
+}
+
+function enterInstructor(who,isAdmin=false){
+  $("#loginPanel").hidden=true;
+  $("#applicationPanel").hidden=true;
+  $("#instructorApp").hidden=false;
+  $("#instructorWho").textContent=who;
+  const tab=$("#applicationsTabBtn");
+  if(tab) tab.hidden=!isAdmin;
+}
+async function logout(){
+  const sb=await getSupabase().catch(()=>null);
+  if(sb) await sb.auth.signOut();
+  currentUser=null; currentIsAdmin=false; currentApplication=null; previewMode=false;
+  $("#instructorApp").hidden=true;
+  $("#applicationPanel").hidden=true;
+  $("#loginPanel").hidden=false;
+}
+
+/* ---------- 강사 데이터 (Supabase 연결 시) ---------- */
+async function loadNotices(){
+  const sb=await getSupabase().catch(()=>null); if(!sb) return;
+  const {data}=await sb.from("notices").select("*").order("created_at",{ascending:false});
+  if(data&&data.length) $("#noticeList").innerHTML=data.map(n=>
+    `<article class="card"><h3>${escapeHtml(n.title)}</h3><p>${escapeHtml(n.body||"")}</p>
+     <p class="note">${new Date(n.created_at).toLocaleDateString("ko-KR")}</p></article>`).join("");
+}
+async function loadInquiries(){
+  const sb=await getSupabase().catch(()=>null); if(!sb) return;
+  const {data}=await sb.from("inquiries").select("*").order("created_at",{ascending:false});
+  if(data) $("#inquiryList").innerHTML=data.length?data.map(q=>
+    `<article class="card"><h3>${escapeHtml(q.type||"문의")} · ${escapeHtml(q.name)}</h3>
+     <p>${escapeHtml(q.org||"")} ${escapeHtml(q.phone||"")}</p><p>${escapeHtml(q.message||"")}</p>
+     <p class="note">${new Date(q.created_at).toLocaleString("ko-KR")}</p></article>`).join("")
+    :"<p class='note'>아직 문의가 없습니다.</p>";
+}
+async function loadPhotos(){
+  const sb=await getSupabase().catch(()=>null); if(!sb) return;
+  const {data}=await sb.from("lecture_photos").select("*").order("created_at",{ascending:false});
+  if(!data) return;
+  const card=p=>{
+    const url=sb.storage.from("lecture-photos").getPublicUrl(p.storage_path).data.publicUrl;
+    const media=p.media_type==="video"
+      ?`<video src="${url}" controls></video>`:`<img src="${url}" alt="${escapeHtml(p.title||"강의 현장 사진")}">`;
+    return `<figure>${media}<figcaption>${escapeHtml(p.title||"")} · ${escapeHtml(p.place||"")} · ${escapeHtml(p.teacher||"")}</figcaption></figure>`;
+  };
+  $("#instructorGallery").innerHTML=data.map(card).join("");
+  const pub=data.filter(p=>p.visibility==="public");
+  if(pub.length) $("#publicGallery").innerHTML=pub.map(card).join("");
+}
+async function uploadPhoto(e){
+  e.preventDefault();
+  const status=$("#photoStatus"), file=$("#photoFile").files[0];
+  if(!file) return;
+  const sb=await getSupabase().catch(()=>null);
+  if(!sb){status.textContent="아직 사진 저장 연결 전입니다. Supabase 연결 후 업로드됩니다.";return;}
+  const path=`${Date.now()}-${file.name.replace(/[^\w.\-가-힣]/g,"_")}`;
+  const up=await sb.storage.from("lecture-photos").upload(path,file);
+  if(up.error){status.textContent="업로드 실패: "+up.error.message;return;}
+  const {error}=await sb.from("lecture_photos").insert({
+    title:$("#photoTitle").value, lecture_date:$("#photoDate").value||null,
+    place:$("#photoPlace").value, teacher:$("#photoTeacher").value,
+    visibility:$("#photoVisibility").value,
+    media_type:file.type.startsWith("video")?"video":"photo", storage_path:path
+  });
+  status.textContent=error?"사진 정보 저장 실패: "+error.message:"업로드되었습니다.";
+  if(!error){e.target.reset();loadPhotos();}
+}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+/* ---------- 강사 탭 ---------- */
+function bindTabs(){
+  $$("[data-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+    $$("[data-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+    $$("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==btn.dataset.tab);
+  }));
+  $$("[data-ip-tab]").forEach(btn=>btn.addEventListener("click",()=>{
+    $$("[data-ip-tab]").forEach(b=>b.classList.toggle("active",b===btn));
+    $$("[data-ip-panel]").forEach(p=>p.hidden=p.dataset.ipPanel!==btn.dataset.ipTab);
+  }));
+}
+
+/* ---------- IP 스튜디오 ---------- */
+const PHRASES=["안녕!","감사합니다","좋아요","최고예요","힘내세요","축하해요","수고했어요","대단해요",
+"궁금해요","알겠어요","잠깐만요","다시 해볼래요","돈을 모아요","저축해요","나눠요","선택해요",
+"수업 시작!","질문 있어요","발표할래요","짝짝짝","웃음 가득","놀랐어요","신나요","졸려요",
+"배고파요","사랑해요","미안해요","괜찮아요","응원해요","함께해요","내일 만나요","잘 자요"];
+let ipImage=null, ipImageDataUrl="", selectedPhrase=0;
+const generatedImages={}; // index -> dataUrl (AI 생성 결과)
+
+function drawEmoticon(canvas,phrase,imgDataUrl){
+  const ctx=canvas.getContext("2d"); canvas.width=360; canvas.height=360;
+  ctx.clearRect(0,0,360,360);
+  const drawText=()=>{
+    ctx.font="900 44px sans-serif"; ctx.textAlign="center";
+    ctx.lineWidth=10; ctx.strokeStyle="#ffffff"; ctx.fillStyle="#12283f";
+    ctx.strokeText(phrase,180,330); ctx.fillText(phrase,180,330);
+  };
+  const src=imgDataUrl||ipImageDataUrl;
+  if(src){
+    const img=new Image();
+    img.onload=()=>{
+      const scale=Math.min(300/img.width,260/img.height);
+      const w=img.width*scale,h=img.height*scale;
+      ctx.drawImage(img,(360-w)/2,10+(260-h)/2,w,h); drawText();
+    };
+    img.src=src;
+  }else{
+    ctx.font="120px sans-serif"; ctx.textAlign="center"; ctx.fillText("🪙",180,190); drawText();
+  }
+}
+function renderEmoticons(){
+  const grid=$("#emoticonGrid"); if(!grid) return;
+  grid.innerHTML="";
+  PHRASES.forEach((phrase,i)=>{
+    const card=document.createElement("div");
+    card.className="emoticon-card"+(i===selectedPhrase?" selected":"");
+    card.innerHTML=`<canvas></canvas><span>${phrase}</span>`;
+    card.addEventListener("click",()=>{selectedPhrase=i;renderEmoticons();});
+    grid.appendChild(card);
+    drawEmoticon(card.querySelector("canvas"),phrase,generatedImages[i]);
+  });
+}
+function renderMockups(){
+  const goods=[["티셔츠","#ffffff"],["머그컵","#fdf7e9"],["스티커","#fbe9a7"],["에코백","#f3ead2"]];
+  $("#goodsGrid").innerHTML=goods.map(([name,bg])=>`
+    <div class="mockup"><div class="stage" style="background:${bg}">
+      ${ipImageDataUrl?`<img src="${ipImageDataUrl}" alt="${name} 디자인">`:"<span style='font-size:64px'>🪙</span>"}
+    </div><p><strong>${name}</strong></p>
+    <button class="btn ghost small" data-download-design="${name}">디자인 PNG 받기</button></div>`).join("");
+  const chars=[["홈페이지 마스코트"],["SNS 프로필"],["수업 자료 표지"],["배너"]];
+  $("#characterGrid").innerHTML=chars.map(([name])=>`
+    <div class="mockup"><div class="stage">
+      ${ipImageDataUrl?`<img src="${ipImageDataUrl}" alt="${name}">`:"<span style='font-size:64px'>🪙</span>"}
+    </div><p><strong>${name}</strong></p>
+    <button class="btn ghost small" data-download-design="${name}">PNG 받기</button></div>`).join("");
+  $$("[data-download-design]").forEach(b=>b.addEventListener("click",()=>downloadDesign(b.dataset.downloadDesign)));
+}
+function downloadCanvas(canvas,name){
+  const a=document.createElement("a");
+  a.download=name+".png"; a.href=canvas.toDataURL("image/png"); a.click();
+}
+function downloadDesign(name){
+  const canvas=document.createElement("canvas");
+  drawEmoticon(canvas,"",ipImageDataUrl);
+  setTimeout(()=>downloadCanvas(canvas,name),150);
+}
+async function generateWithGemini(){
+  const status=$("#ipStatus");
+  const key=localStorage.getItem("kefa_gemini_key")||"";
+  if(!ipImageDataUrl){status.textContent="먼저 내 그림이나 사진을 올려주세요.";return;}
+  if(!key){status.textContent="본인 Gemini API 키를 입력하고 저장하면 표정 변형 생성을 시도합니다.";return;}
+  status.textContent="생성 중입니다…";
+  try{
+    const base64=ipImageDataUrl.split(",")[1];
+    const mime=ipImageDataUrl.match(/^data:(.*?);/)[1];
+    const prompt=`Keep the exact same character from the uploaded drawing/photo. `+
+      `Create a cute Korean emoticon sticker version expressing "${PHRASES[selectedPhrase]}". `+
+      `Simple clean background, centered character, no text in the image.`;
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","x-goog-api-key":key},
+      body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:base64}}]}]})
+    });
+    if(!res.ok) throw new Error("API 오류 "+res.status);
+    const json=await res.json();
+    const part=json.candidates?.[0]?.content?.parts?.find(p=>p.inlineData||p.inline_data);
+    const data=part?.inlineData?.data||part?.inline_data?.data;
+    if(!data) throw new Error("생성 이미지를 받지 못했습니다.");
+    generatedImages[selectedPhrase]="data:image/png;base64,"+data;
+    renderEmoticons();
+    status.textContent="생성했습니다. 마음에 들면 PNG로 내려받으세요. 카카오 제안용으로는 본인 그림 바탕과 사람의 수정 과정이 중요합니다.";
+  }catch(err){
+    status.textContent="생성에 실패했습니다. 키와 사용량을 확인해 주세요. ("+err.message+")";
+  }
+}
+function bindIpStudio(){
+  $("#ipFile")?.addEventListener("change",e=>{
+    const file=e.target.files[0]; if(!file) return;
+    const reader=new FileReader();
+    reader.onload=()=>{
+      ipImageDataUrl=reader.result;
+      const prev=$("#ipPreview"); prev.src=ipImageDataUrl; prev.hidden=false;
+      renderEmoticons(); renderMockups();
+      $("#ipStatus").textContent="그림을 올렸습니다. 문구 카드를 눌러 선택해 보세요.";
+    };
+    reader.readAsDataURL(file);
+  });
+  $("#saveKeyBtn")?.addEventListener("click",()=>{
+    const key=$("#geminiKey").value.trim();
+    if(key){localStorage.setItem("kefa_gemini_key",key);$("#geminiKey").value="";
+      $("#ipStatus").textContent="API 키를 이 브라우저에만 저장했습니다. 화면에는 표시하지 않습니다.";}
+  });
+  $("#clearKeyBtn")?.addEventListener("click",()=>{
+    localStorage.removeItem("kefa_gemini_key");
+    $("#ipStatus").textContent="API 키를 지웠습니다.";
+  });
+  $("#generateOneBtn")?.addEventListener("click",generateWithGemini);
+  $("#downloadSelectedBtn")?.addEventListener("click",()=>{
+    const canvas=document.createElement("canvas");
+    drawEmoticon(canvas,PHRASES[selectedPhrase],generatedImages[selectedPhrase]);
+    setTimeout(()=>downloadCanvas(canvas,"emoticon-"+String(selectedPhrase+1).padStart(2,"0")),150);
+  });
+  renderEmoticons(); renderMockups();
+}
+
+/* ---------- 시작 ---------- */
+document.addEventListener("DOMContentLoaded",()=>{
+  showPage(); renderRecords(); renderFaq(); bindTabs(); bindIpStudio();
+  $("#inquiryForm")?.addEventListener("submit",submitInquiry);
+  $("#photoForm")?.addEventListener("submit",uploadPhoto);
+  $("#googleLoginBtn")?.addEventListener("click",googleLogin);
+  $("#logoutBtn")?.addEventListener("click",logout);
+  $("#applicationLogoutBtn")?.addEventListener("click",logout);
+  $("#applicationForm")?.addEventListener("submit",submitApplication);
+  const preview=$("#previewBtn");
+  if(preview){
+    if(config.demoPreview===false) preview.hidden=true;
+    preview.addEventListener("click",()=>{
+      // 미리보기에서는 관리자 화면(승인 신청 탭 포함)을 확인할 수 있게 합니다.
+      previewMode=true; currentIsAdmin=true;
+      enterInstructor("미리보기 (배포 전 확인용)",true);
+      loadApplications();
+    });
+  }
+  checkInstructorAccess();
+});
