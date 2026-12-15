@@ -130,3 +130,125 @@ code{background:#f3ead2;padding:1px 6px;border-radius:6px}
 .site-footer{margin-top:40px;background:var(--navy);color:#dbe7f3;padding:30px 0}
 .site-footer a{color:var(--yellow);font-weight:700}
 @media(max-width:560px){.section{padding:30px 16px}.wrap{padding:0 16px}.cert-strip-inner{padding-left:16px;padding-right:16px}}
+
+/* 간격·모바일 줄바꿈 다듬기 (2026-12-15)
+   한국어 단어가 중간에서 끊기지 않게 하고, 제목·본문·카드·버튼 간격을 일정하게 맞춥니다. */
+html{-webkit-text-size-adjust:100%}
+body{word-break:keep-all;overflow-wrap:break-word;overflow-x:hidden}
+img,video,iframe{max-width:100%}
+h1,h2,h3{text-wrap:balance;word-break:keep-all}
+p,li,dd,figcaption,summary{text-wrap:pretty;word-break:keep-all}
+p{margin:0 0 16px}
+.keep{white-space:nowrap}
+.section{padding:56px 20px}
+.page>.section+.section{padding-top:14px}
+.section>h1{margin:0 0 18px}
+.section>h2{margin:38px 0 14px}
+.section>h2:first-child,.section>.eyebrow+h1,.section>.eyebrow+h2{margin-top:0}
+.section>h3{margin:30px 0 10px}
+.eyebrow{margin:0 0 16px;line-height:1.45}
+.lead{line-height:1.75}
+.note{line-height:1.6}
+.card{padding:22px}
+.card h2,.card h3{margin:0 0 9px;line-height:1.4}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.card ul{margin:0;padding-left:19px}
+.card li{margin:5px 0}
+.grid2,.grid3,.grid4{gap:16px;margin:22px 0 6px}
+.btn{line-height:1.35;text-align:center;white-space:nowrap}
+.btn-row{gap:10px;margin:18px 0 2px}
+.cashflow-img{height:auto;margin:4px 0 22px}
+.steps{gap:12px;margin:22px 0}
+.steps li{line-height:1.6}
+.info-table{margin:22px 0}
+.summary{margin:18px 0;line-height:1.65}
+.gallery{margin:18px 0 8px}
+.gallery figcaption{line-height:1.55}
+.month{margin:12px 0}
+.month>summary{line-height:1.5}
+details.faq{margin:12px 0}
+details.faq summary{line-height:1.55}
+details.faq p{margin:12px 0 2px}
+.form-card{gap:16px;margin:22px 0;padding:24px}
+.form-card h2{margin:0}
+.form-card p{margin-bottom:0}
+.instructor-head p{margin:0}
+.instructor-nav{margin:4px 0 8px;padding:4px 0 14px}
+.tab-panel>h2{margin:8px 0 14px}
+.site-footer{margin-top:56px;padding:34px 0}
+.site-footer p{margin:0 0 7px;line-height:1.65}
+.site-footer p:last-child{margin-bottom:0}
+
+/* 히어로: 화면 폭에 맞춰 제목이 두 줄로 자연스럽게 나뉘게 */
+.hero{padding:76px 20px 84px}
+.hero-eyebrow{margin-bottom:20px}
+.hero h1{font-size:clamp(34px,7vw,64px);line-height:1.24;margin-bottom:26px}
+.hero .lead{font-size:clamp(17px,2.6vw,20px);line-height:1.82;max-width:700px}
+.hero-btns{gap:14px;margin-top:42px}
+.hero-btns .btn{width:min(360px,100%);min-width:0}
+.cert-strip-inner{padding-top:26px;padding-bottom:26px}
+.cert-strip p{line-height:1.6}
+.cert-strip-link{margin-top:12px;line-height:1.45}
+.cta-card{padding:28px;margin:30px 0 6px}
+.cta-label{margin:0 0 8px;line-height:1.55}
+.cta-card h2{margin:0 0 12px;line-height:1.42}
+.cta-card p{margin-bottom:0}
+
+@media(max-width:560px){
+  body{line-height:1.68}
+  .wrap{padding-left:18px;padding-right:18px}
+  .section{padding:42px 18px}
+  .page>.section+.section{padding-top:10px}
+  .section>h1{font-size:clamp(28px,7.6vw,34px);line-height:1.32;margin-bottom:16px}
+  .section>h2{font-size:clamp(21px,5.8vw,26px);line-height:1.42;margin:32px 0 12px}
+  .section>h3{margin-top:26px}
+  .eyebrow{font-size:14px;padding:5px 12px;margin-bottom:14px}
+  .lead{font-size:17px}
+  .header-inner{padding:13px 16px;gap:9px}
+  .brand{gap:10px}
+  .brand img{width:84px;height:34px}
+  .brand-name{font-size:15.5px;padding-left:10px}
+  .menu-btn{width:42px;height:42px;padding:7px}
+  .menu-btn span{width:27px}
+  .main-nav{padding:4px 14px 16px}
+  .main-nav a{padding:12px 13px;line-height:1.45}
+  .hero{padding:58px 20px 66px}
+  .hero-eyebrow{font-size:15.5px;line-height:1.55;margin-bottom:18px}
+  .hero h1{font-size:clamp(32px,9.4vw,40px);line-height:1.28;margin-bottom:22px}
+  .hero .lead{font-size:16.5px;line-height:1.82;max-width:330px}
+  .hero-btns{gap:13px;margin-top:36px}
+  .hero-btns .btn{padding:16px 20px;font-size:18px;border-radius:16px}
+  .cert-strip-inner{padding:24px 18px}
+  .cert-strip p{font-size:17px;line-height:1.62}
+  .cert-strip-link{font-size:18px;margin-top:11px}
+  .cta-card{padding:24px 20px;margin-top:24px;border-radius:20px}
+  .cta-card h2{font-size:23px}
+  .btn-row{flex-direction:column;align-items:stretch}
+  .btn-row .btn{width:100%;padding:14px 16px}
+  .cert-banner{flex-direction:column;align-items:stretch;padding:20px;gap:16px}
+  .cert-banner .btn{width:100%}
+  .grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr);gap:14px;margin-top:18px}
+  .card{padding:20px}
+  .info-table{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .info-table div{padding:13px}
+  .info-table dd{line-height:1.5}
+  .gallery{grid-template-columns:minmax(0,1fr);gap:14px}
+  .month>summary{padding:14px 16px}
+  .month ul{padding:4px 16px 12px}
+  .month li{gap:6px 8px;padding:9px 0;line-height:1.55}
+  .teacher-btn{margin-left:0;padding:5px 11px;white-space:nowrap}
+  details.faq{padding:14px 16px}
+  .form-card{padding:20px;gap:15px;border-radius:18px}
+  input,select,textarea{font-size:16px;padding:12px 13px}
+  .instructor-head{align-items:flex-start}
+  .instructor-nav button{padding:9px 15px;white-space:nowrap}
+  .emoticon-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .site-footer{margin-top:44px;padding:30px 0}
+}
+@media(max-width:380px){
+  .brand img{width:76px}
+  .brand-name{font-size:14.5px}
+  .hero h1{font-size:32px}
+  .hero .lead{font-size:16px}
+  .info-table{grid-template-columns:minmax(0,1fr)}
+}
