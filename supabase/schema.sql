@@ -154,10 +154,12 @@ drop policy if exists "instructors read inquiries" on public.inquiries;
 create policy "instructors read inquiries" on public.inquiries
   for select using (public.is_approved_instructor());
 
--- 사진 정보: 공개 사진은 누구나, 나머지는 승인 강사만. 업로드는 승인 강사만
+-- 사진 정보: 승인 강사(관리자 포함)만 읽기·업로드
+-- 강사가 올린 사진/영상은 공개 갤러리에 직접 노출하지 않습니다.
+-- 공개 갤러리는 홈페이지에 미리 넣은 대표 카드만 사용합니다.
 drop policy if exists "read photos" on public.lecture_photos;
 create policy "read photos" on public.lecture_photos
-  for select using (visibility = 'public' or public.is_approved_instructor());
+  for select using (public.is_approved_instructor());
 drop policy if exists "instructors insert photos" on public.lecture_photos;
 create policy "instructors insert photos" on public.lecture_photos
   for insert with check (public.is_approved_instructor());
@@ -166,15 +168,25 @@ create policy "admin manage photos" on public.lecture_photos
   for update using (public.is_admin()) with check (public.is_admin());
 
 -- 스토리지 버킷 (사진/짧은 영상)
--- 주의: 공개/비공개 결정은 아직 사용자가 정하지 않아 기존 설정을 그대로 둡니다.
+-- 아이들 사진이 올라갈 수 있어 비공개 버킷으로 만듭니다.
+-- 파일은 승인 강사(관리자 포함)가 로그인한 상태에서 만든
+-- 서명된 주소(signed URL)로만 열립니다.
 insert into storage.buckets (id, name, public)
-values ('lecture-photos', 'lecture-photos', true)
-on conflict (id) do nothing;
+values ('lecture-photos', 'lecture-photos', false)
+on conflict (id) do update set public = false;
 
--- 스토리지 정책: 읽기는 기존 결정 대기 상태 그대로 공개, 업로드는 승인 강사만
+-- 스토리지 정책: 승인 강사(관리자 포함)만 읽기·업로드, 수정·삭제는 관리자만
 drop policy if exists "public read lecture photos" on storage.objects;
-create policy "public read lecture photos" on storage.objects
-  for select using (bucket_id = 'lecture-photos');
+drop policy if exists "instructors read lecture photos" on storage.objects;
+create policy "instructors read lecture photos" on storage.objects
+  for select using (bucket_id = 'lecture-photos' and public.is_approved_instructor());
 drop policy if exists "instructors upload lecture photos" on storage.objects;
 create policy "instructors upload lecture photos" on storage.objects
   for insert with check (bucket_id = 'lecture-photos' and public.is_approved_instructor());
+drop policy if exists "admin manage lecture photos" on storage.objects;
+create policy "admin manage lecture photos" on storage.objects
+  for update using (bucket_id = 'lecture-photos' and public.is_admin())
+  with check (bucket_id = 'lecture-photos' and public.is_admin());
+drop policy if exists "admin delete lecture photos" on storage.objects;
+create policy "admin delete lecture photos" on storage.objects
+  for delete using (bucket_id = 'lecture-photos' and public.is_admin());

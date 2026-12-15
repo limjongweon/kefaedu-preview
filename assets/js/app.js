@@ -367,15 +367,27 @@ async function loadPhotos(){
   const sb=await getSupabase().catch(()=>null); if(!sb) return;
   const {data}=await sb.from("lecture_photos").select("*").order("created_at",{ascending:false});
   if(!data) return;
+  // 사진 저장소는 비공개입니다. 승인 강사(관리자 포함)로 로그인한
+  // 상태에서만 1시간짜리 서명된 주소를 만들어 강사 화면에 보여줍니다.
+  // 강사 업로드 사진은 공개 갤러리에 직접 노출하지 않습니다.
+  const paths=data.map(p=>p.storage_path).filter(Boolean);
+  const signed=new Map();
+  if(paths.length){
+    const {data:signedData}=await sb.storage.from("lecture-photos").createSignedUrls(paths,3600);
+    (signedData||[]).forEach(item=>{
+      if(item&&item.signedUrl&&!item.error) signed.set(item.path,item.signedUrl);
+    });
+  }
   const card=p=>{
-    const url=sb.storage.from("lecture-photos").getPublicUrl(p.storage_path).data.publicUrl;
-    const media=p.media_type==="video"
-      ?`<video src="${url}" controls></video>`:`<img src="${url}" alt="${escapeHtml(p.title||"강의 현장 사진")}">`;
+    const url=signed.get(p.storage_path);
+    const media=!url
+      ?`<p class="note">사진을 불러올 수 없습니다. 다시 로그인해 주세요.</p>`
+      :p.media_type==="video"
+        ?`<video src="${escapeHtml(url)}" controls></video>`
+        :`<img src="${escapeHtml(url)}" alt="${escapeHtml(p.title||"강의 현장 사진")}">`;
     return `<figure>${media}<figcaption>${escapeHtml(p.title||"")} · ${escapeHtml(p.place||"")} · ${escapeHtml(p.teacher||"")}</figcaption></figure>`;
   };
   $("#instructorGallery").innerHTML=data.map(card).join("");
-  const pub=data.filter(p=>p.visibility==="public");
-  if(pub.length){const g=$("#publicGallery");g.hidden=false;g.innerHTML=pub.map(card).join("");}
 }
 async function uploadPhoto(e){
   e.preventDefault();
@@ -389,7 +401,7 @@ async function uploadPhoto(e){
   const {error}=await sb.from("lecture_photos").insert({
     title:$("#photoTitle").value, lecture_date:$("#photoDate").value||null,
     place:$("#photoPlace").value, teacher:$("#photoTeacher").value,
-    visibility:$("#photoVisibility").value,
+    visibility:"instructors",
     media_type:file.type.startsWith("video")?"video":"photo", storage_path:path
   });
   status.textContent=error?"사진 정보 저장 실패: "+error.message:"업로드되었습니다.";
