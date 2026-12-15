@@ -334,3 +334,14 @@ details.faq p{margin:12px 0 2px}
 .key-guide p{margin:0}
 .key-steps{margin:0;padding-left:20px;line-height:1.6}
 .key-guide .btn{justify-self:start}
+
+/* 모바일 영상 잘림 수정: VOD와 강의 현장 짧은 영상이 화면 폭 안에서 전체 보이게 */
+.card,.tab-panel,.gallery figure{min-width:0}
+.video-box{position:relative;width:100%;max-width:100%;height:auto;aspect-ratio:16/9;background:#000;border-radius:14px;overflow:hidden}
+.video-box iframe,.video-box video{position:absolute;inset:0;width:100%;height:100%;max-width:100%;display:block;border:0;object-fit:contain;background:#000}
+.gallery video{width:100%;max-width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;display:block;background:#000}
+video{max-width:100%}
+@media(max-width:560px){
+  .video-box{border-radius:12px}
+  .gallery video{aspect-ratio:16/9}
+}

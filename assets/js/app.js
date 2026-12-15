@@ -443,7 +443,7 @@ async function loadPhotos(){
     const media=!url
       ?`<p class="note">사진을 불러올 수 없습니다. 다시 로그인해 주세요.</p>`
       :p.media_type==="video"
-        ?`<video src="${escapeHtml(url)}" controls></video>`
+        ?`<video src="${escapeHtml(url)}" controls playsinline preload="metadata"></video>`
         :`<img src="${escapeHtml(url)}" alt="${escapeHtml(p.title||"강의 현장 사진")}">`;
     return `<figure>${media}<figcaption>${escapeHtml(p.title||"")} · ${escapeHtml(p.place||"")} · ${escapeHtml(p.teacher||"")}</figcaption></figure>`;
   };
