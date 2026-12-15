@@ -325,3 +325,6 @@ details.faq p{margin:12px 0 2px}
 .field-card i{display:block;width:72%;height:3px;background:#fff;border-radius:2px;margin:14px 0 12px}
 .field-target{font-size:clamp(13px,3.8vw,17px);font-weight:800;white-space:nowrap;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .field-card small{position:absolute;left:0;right:0;bottom:14px;font-size:clamp(11px,3.2vw,13px);font-weight:700;opacity:.95}
+
+.note.error{color:#b42318;font-weight:700}
+#applicationSubmitBtn{width:100%;padding:15px 22px}

@@ -260,6 +260,8 @@ function showApplicationPanel(application){
     const meta=currentUser?.user_metadata||{};
     nameInput.value=meta.full_name||meta.name||"";
   }
+  submitBtn.disabled=false;
+  status.classList.remove("error");
   if(application&&application.status==="pending"){
     intro.textContent="승인 신청이 접수되어 관리자 확인을 기다리고 있습니다. 승인되면 강사 화면이 열립니다.";
     status.textContent="현재 상태: 승인 대기 중";
@@ -269,7 +271,7 @@ function showApplicationPanel(application){
     status.textContent="현재 상태: 승인되지 않음";
     submitBtn.textContent="다시 신청하기";
   }else{
-    intro.textContent="구글 로그인이 확인됐습니다. 아래 내용을 남겨 주시면 관리자가 확인 후 승인해 드립니다.";
+    intro.textContent="구글 로그인이 확인됐습니다. 이름만 입력하면 신청할 수 있습니다. 연락처와 신청 메시지는 선택입니다.";
     status.textContent="";
     submitBtn.textContent="승인 신청하기";
   }
@@ -277,39 +279,62 @@ function showApplicationPanel(application){
 
 async function submitApplication(e){
   e.preventDefault();
-  const status=$("#applicationStatus");
-  const sb=await getSupabase().catch(()=>null);
-  if(!sb||!currentUser){
-    status.textContent="아직 로그인 연결 전이라 신청을 저장할 수 없습니다.";
-    return;
-  }
-  const payload={
-    user_id:currentUser.id,
-    email:currentUser.email,
-    name:$("#applicationName").value.trim(),
-    phone:$("#applicationPhone").value.trim()||null,
-    message:$("#applicationMessage").value.trim()||null,
-    status:"pending",
-    reviewed_by:null,
-    reviewed_at:null,
-    updated_at:new Date().toISOString()
+  const status=$("#applicationStatus"), btn=$("#applicationSubmitBtn");
+  const nameInput=$("#applicationName");
+  const showError=msg=>{
+    status.textContent=msg;
+    status.classList.add("error");
+    status.scrollIntoView({behavior:"smooth",block:"center"});
   };
-  if(!payload.name){status.textContent="이름을 입력해 주세요.";return;}
-  let result;
-  if(currentApplication){
-    result=await sb.from("instructor_applications")
-      .update(payload).eq("id",currentApplication.id).select("*").maybeSingle();
-  }else{
-    result=await sb.from("instructor_applications")
-      .insert(payload).select("*").maybeSingle();
-  }
-  if(result.error){
-    status.textContent="신청 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+  status.classList.remove("error");
+  const name=nameInput.value.trim();
+  if(!name){
+    showError("이름을 입력해 주세요. 이름만 입력하면 신청할 수 있습니다.");
+    nameInput.focus();
     return;
   }
-  currentApplication=result.data||{...payload,id:currentApplication?.id};
-  showApplicationPanel(currentApplication);
-  $("#applicationStatus").textContent="승인 신청이 접수됐습니다. 관리자 승인 후 강사 화면을 사용할 수 있습니다.";
+  const originalText=btn.textContent;
+  btn.disabled=true;
+  btn.textContent="신청 중...";
+  status.textContent="신청을 저장하고 있습니다...";
+  try{
+    const sb=await getSupabase().catch(()=>null);
+    if(!sb) throw new Error("아직 로그인 연결 전이라 신청을 저장할 수 없습니다.");
+    // 세션이 늦게 잡힌 경우를 대비해 현재 로그인 사용자를 다시 확인합니다.
+    if(!currentUser){
+      const {data:{session}}=await sb.auth.getSession();
+      currentUser=session?.user||null;
+    }
+    if(!currentUser) throw new Error("로그인 상태가 확인되지 않았습니다. 로그아웃 후 다시 로그인해 주세요.");
+    const payload={
+      user_id:currentUser.id,
+      email:currentUser.email,
+      name,
+      phone:$("#applicationPhone").value.trim()||null,
+      message:$("#applicationMessage").value.trim()||null,
+      status:"pending",
+      reviewed_by:null,
+      reviewed_at:null,
+      updated_at:new Date().toISOString()
+    };
+    let result;
+    if(currentApplication){
+      result=await sb.from("instructor_applications")
+        .update(payload).eq("id",currentApplication.id).select("*").maybeSingle();
+    }else{
+      result=await sb.from("instructor_applications")
+        .insert(payload).select("*").maybeSingle();
+    }
+    if(result.error) throw new Error("신청 저장에 실패했습니다: "+result.error.message);
+    currentApplication=result.data||{...payload,id:currentApplication?.id};
+    showApplicationPanel(currentApplication);
+    $("#applicationStatus").textContent="승인 신청이 접수됐습니다. 관리자 승인 후 강사 화면을 사용할 수 있습니다.";
+  }catch(err){
+    showError(err?.message||"신청 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+  }finally{
+    btn.disabled=false;
+    if(btn.textContent==="신청 중...") btn.textContent=originalText;
+  }
 }
 
 /* ---------- 관리자: 승인 신청 목록 ---------- */
