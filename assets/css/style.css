@@ -283,3 +283,27 @@ details.faq p{margin:12px 0 2px}
   .cert-strip-text strong{font-size:clamp(17px,5.2vw,20px)}
   .cert-strip-text span{font-size:clamp(13.5px,4.15vw,16px);letter-spacing:-.02em}
 }
+
+/* 문구 다듬기: 의도한 제목 줄 나눔과 모바일 간격 */
+.title-line{display:block}
+.cta-card h2 .title-line{white-space:nowrap}
+.section>h1 .title-line{white-space:nowrap}
+.cta-label{font-size:15px}
+.cta-card>p:not(.cta-label){line-height:1.72;max-width:640px}
+.card li strong{display:inline-block;margin-right:6px;color:var(--navy)}
+.cert-banner strong{display:block;font-size:19px;line-height:1.45;margin-bottom:4px}
+.cert-banner span{line-height:1.55}
+.summary strong{white-space:nowrap}
+@media(max-width:560px){
+  .cta-card h2{font-size:clamp(21px,6.2vw,24px);line-height:1.45;letter-spacing:-.02em}
+  .cta-label{font-size:14.5px}
+  .section>h1{letter-spacing:-.02em}
+  .summary{padding:15px 16px}
+  .summary strong{display:block;margin-bottom:3px;white-space:normal}
+  .card li{line-height:1.68}
+  .cert-banner strong{font-size:18px}
+}
+@media(max-width:380px){
+  .cta-card h2{font-size:20.5px}
+  .section>h1{font-size:27px}
+}
