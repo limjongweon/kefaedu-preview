@@ -21,7 +21,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/style.css?v=202612151115">
+<link rel="stylesheet" href="assets/css/style.css?v=202612151117">
 </head>
 <body>
 <header class="site-header">
@@ -313,6 +313,16 @@
         <p class="note">본인 그림·사진을 바탕으로 하고, 타인 캐릭터·상표는 사용하지 마세요. 카카오 제안 시 생성형 AI만으로 만든 제안은 제한될 수 있어, 사람의 수정 과정이 중요합니다.</p>
         <div class="form-card">
           <label>내 그림/사진 올리기 <input type="file" id="ipFile" accept="image/*"></label>
+          <div class="key-guide">
+            <p class="note"><strong>제미나이 API 키가 없으신가요?</strong><br>
+            아래 링크에서 구글 계정으로 로그인해 키를 발급받으세요. 발급받은 키를 아래에 붙여넣으면 이 브라우저에만 저장되고, 서버로 전송되지 않습니다. 키는 다른 사람과 공유하지 마세요.</p>
+            <ol class="note key-steps">
+              <li>아래 링크 열기</li>
+              <li>Create API key 눌러 키 만들기</li>
+              <li>키를 복사해서 아래 칸에 붙여넣기</li>
+            </ol>
+            <a class="btn ghost small" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio에서 API 키 발급받기</a>
+          </div>
           <label>본인 Gemini API 키 <input type="password" id="geminiKey" autocomplete="off" placeholder="브라우저에만 보관됩니다"></label>
           <div class="btn-row">
             <button class="btn ghost small" id="saveKeyBtn" type="button">키 저장</button>
@@ -358,7 +368,7 @@
   </div>
 </footer>
 
-<script src="config.js?v=202612151115" onerror="window.__KEFA_CONFIG_MISSING=true"></script>
-<script src="assets/js/app.js?v=202612151115"></script>
+<script src="config.js?v=202612151117" onerror="window.__KEFA_CONFIG_MISSING=true"></script>
+<script src="assets/js/app.js?v=202612151117"></script>
 </body>
 </html>

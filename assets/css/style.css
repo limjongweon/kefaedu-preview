@@ -328,3 +328,9 @@ details.faq p{margin:12px 0 2px}
 
 .note.error{color:#b42318;font-weight:700}
 #applicationSubmitBtn{width:100%;padding:15px 22px}
+
+/* 제미나이 API 키 발급 안내 */
+.key-guide{display:grid;gap:8px}
+.key-guide p{margin:0}
+.key-steps{margin:0;padding-left:20px;line-height:1.6}
+.key-guide .btn{justify-self:start}
