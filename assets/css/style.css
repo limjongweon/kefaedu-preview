@@ -21,7 +21,7 @@ h3{color:var(--navy)}
 .site-header{position:sticky;top:0;z-index:20;background:rgba(253,247,233,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
 .header-inner{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;min-width:0;flex:1}
-.brand img{flex:none;width:92px;height:44px}
+.brand img{flex:none;width:92px;height:44px;object-fit:contain;background:var(--navy);border-radius:10px;padding:5px 8px}
 .brand-name{font-weight:800;color:var(--navy);font-size:19px;white-space:nowrap}
 .instructor-btn{flex:none;background:var(--yellow);color:var(--navy);font-weight:800;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:15px}
 .main-nav{max-width:1080px;margin:0 auto;padding:0 16px 12px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
