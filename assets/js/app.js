@@ -13,6 +13,19 @@ function showPage(){
 }
 addEventListener("hashchange",showPage);
 
+/* ---------- 햄버거 메뉴 ---------- */
+function bindMenu(){
+  const btn=$("#menuBtn"), nav=$("#mainNav");
+  if(!btn||!nav) return;
+  const setOpen=open=>{
+    nav.hidden=!open;
+    btn.setAttribute("aria-expanded",String(open));
+    btn.setAttribute("aria-label",open?"메뉴 닫기":"메뉴 열기");
+  };
+  btn.addEventListener("click",()=>setOpen(nav.hidden));
+  nav.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>setOpen(false)));
+}
+
 /* ---------- 교육 현장 월별 기록 (기존 홈페이지 내용) ---------- */
 // [월, [[날짜, 기관, 지역, 강사]], ...] 강사가 비어 있으면 기존 홈페이지에 강사 표기가 없던 기록
 const RECORDS=[
@@ -509,7 +522,7 @@ function bindIpStudio(){
 
 /* ---------- 시작 ---------- */
 document.addEventListener("DOMContentLoaded",()=>{
-  showPage(); renderRecords(); renderFaq(); bindTabs(); bindIpStudio();
+  showPage(); bindMenu(); renderRecords(); renderFaq(); bindTabs(); bindIpStudio();
   $("#inquiryForm")?.addEventListener("submit",submitInquiry);
   $("#photoForm")?.addEventListener("submit",uploadPhoto);
   $("#googleLoginBtn")?.addEventListener("click",googleLogin);
