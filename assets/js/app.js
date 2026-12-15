@@ -546,33 +546,105 @@ function downloadDesign(name){
   drawEmoticon(canvas,"",ipImageDataUrl);
   setTimeout(()=>downloadCanvas(canvas,name),150);
 }
+function geminiErrorGuide(status,detail){
+  const text=String(detail||"");
+  let guide="";
+  if(status===400){
+    guide=/api key/i.test(text)
+      ? "API 키가 올바르지 않을 수 있습니다. 키를 다시 복사해 저장해 주세요."
+      : "요청 내용이 올바르지 않습니다. 그림 파일 형식과 크기를 확인해 주세요.";
+  }else if(status===401||status===403){
+    guide="API 키가 틀렸거나 이 키에 사용 권한이 없습니다. Google AI Studio에서 키 상태와 제한 설정을 확인해 주세요.";
+  }else if(status===404){
+    guide="이미지 생성 모델에 접근할 수 없습니다. 이 키로 사용할 수 있는 모델인지 확인해 주세요.";
+  }else if(status===429){
+    guide="사용량 한도를 넘었거나 요청이 너무 잦습니다. 잠시 뒤 다시 시도하거나 Google AI Studio에서 사용량을 확인해 주세요.";
+  }else if(status>=500){
+    guide="제미나이 서버 쪽 오류입니다. 잠시 뒤 다시 시도해 주세요.";
+  }else{
+    guide="키와 사용량을 확인해 주세요.";
+  }
+  const clean=text.replace(/AIza[0-9A-Za-z_-]+/g,"[키 숨김]").trim().slice(0,300);
+  return guide+(clean?` (오류 내용: ${clean})`:"")+` [${status}]`;
+}
+async function geminiErrorFromResponse(res){
+  let detail="";
+  try{
+    const body=await res.text();
+    try{
+      const json=JSON.parse(body);
+      detail=json.error?.message||json.message||body;
+      if(json.error?.status) detail+=` (${json.error.status})`;
+    }catch(e){ detail=body; }
+  }catch(e){}
+  return new Error(geminiErrorGuide(res.status,detail));
+}
+async function checkGeminiKey(){
+  const status=$("#geminiKeyStatus"), btn=$("#checkKeyBtn");
+  const typed=$("#geminiKey")?.value.trim()||"";
+  let key=typed;
+  if(!key){ try{ key=localStorage.getItem("kefa_gemini_key")||""; }catch(e){} }
+  if(!key){
+    if(status) status.textContent="먼저 API 키를 붙여넣고 저장해 주세요.";
+    $("#geminiKey")?.focus();
+    return;
+  }
+  if(btn) btn.disabled=true;
+  if(status) status.textContent="키를 확인하고 있습니다…";
+  try{
+    const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image",{
+      headers:{"x-goog-api-key":key}
+    });
+    if(!res.ok) throw await geminiErrorFromResponse(res);
+    if(status) status.textContent=typed
+      ? "키가 유효합니다. '키 저장'을 눌러 이 브라우저에 저장하세요."
+      : "저장된 키가 유효합니다. 이미지 생성 모델을 사용할 수 있습니다.";
+  }catch(err){
+    if(status) status.textContent="키 확인에 실패했습니다. "+(err instanceof TypeError
+      ? "네트워크 연결을 확인해 주세요."
+      : err.message);
+  }finally{
+    if(btn) btn.disabled=false;
+  }
+}
 async function generateWithGemini(){
-  const status=$("#ipStatus");
+  const status=$("#ipStatus"), btn=$("#generateOneBtn");
   const key=localStorage.getItem("kefa_gemini_key")||"";
   if(!ipImageDataUrl){status.textContent="먼저 내 그림이나 사진을 올려주세요.";return;}
-  if(!key){status.textContent="본인 Gemini API 키를 입력하고 저장하면 표정 변형 생성을 시도합니다.";return;}
+  if(!key){status.textContent="본인 Gemini API 키를 입력하고 저장하면 표정 변형 생성을 시도합니다. 저장 후 '키 확인'으로 먼저 확인할 수 있습니다.";return;}
+  if(btn) btn.disabled=true;
   status.textContent="생성 중입니다…";
   try{
     const base64=ipImageDataUrl.split(",")[1];
     const mime=ipImageDataUrl.match(/^data:(.*?);/)[1];
-    const prompt=`Keep the exact same character from the uploaded drawing/photo. `+
-      `Create a cute Korean emoticon sticker version expressing "${PHRASES[selectedPhrase]}". `+
-      `Simple clean background, centered character, no text in the image.`;
+    const phrase=PHRASES[selectedPhrase];
+    const prompt=`Keep the exact same character from the uploaded drawing/photo: same face, hairstyle, colors, outfit, and drawing style. `+
+      `Create one cute Korean emoticon sticker that clearly expresses the meaning of "${phrase}" through an exaggerated, easy-to-read facial expression, pose, and hand gesture. `+
+      `Make the emotion obvious even at a very small size. Center the character with generous margins on a simple clean solid background. `+
+      `Square composition. Do not include any text, letters, numbers, speech bubbles, logos, or watermarks in the image.`;
     const res=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",{
       method:"POST",
       headers:{"Content-Type":"application/json","x-goog-api-key":key},
       body:JSON.stringify({contents:[{parts:[{text:prompt},{inline_data:{mime_type:mime,data:base64}}]}]})
     });
-    if(!res.ok) throw new Error("API 오류 "+res.status);
+    if(!res.ok) throw await geminiErrorFromResponse(res);
     const json=await res.json();
     const part=json.candidates?.[0]?.content?.parts?.find(p=>p.inlineData||p.inline_data);
     const data=part?.inlineData?.data||part?.inline_data?.data;
-    if(!data) throw new Error("생성 이미지를 받지 못했습니다.");
+    if(!data){
+      const reason=json.promptFeedback?.blockReason||json.candidates?.[0]?.finishReason||"";
+      const textPart=json.candidates?.[0]?.content?.parts?.find(p=>p.text)?.text||"";
+      throw new Error("생성 이미지를 받지 못했습니다."+(reason?` 사유: ${reason}.`:"")+(textPart?` 응답: ${String(textPart).slice(0,200)}`:"")+" 다른 그림으로 다시 시도해 주세요.");
+    }
     generatedImages[selectedPhrase]="data:image/png;base64,"+data;
     renderEmoticons();
     status.textContent="생성했습니다. 마음에 들면 PNG로 내려받으세요. 카카오 제안용으로는 본인 그림 바탕과 사람의 수정 과정이 중요합니다.";
   }catch(err){
-    status.textContent="생성에 실패했습니다. 키와 사용량을 확인해 주세요. ("+err.message+")";
+    status.textContent="생성에 실패했습니다. "+(err instanceof TypeError
+      ? "네트워크 연결을 확인해 주세요."
+      : err.message);
+  }finally{
+    if(btn) btn.disabled=false;
   }
 }
 function updateGeminiKeyState(message){
@@ -626,6 +698,7 @@ function bindIpStudio(){
       updateGeminiKeyState("API 키를 지우지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
     }
   });
+  $("#checkKeyBtn")?.addEventListener("click",checkGeminiKey);
   $("#generateOneBtn")?.addEventListener("click",generateWithGemini);
   $("#downloadSelectedBtn")?.addEventListener("click",()=>{
     const canvas=document.createElement("canvas");
