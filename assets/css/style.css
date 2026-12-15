@@ -252,3 +252,23 @@ details.faq p{margin:12px 0 2px}
   .hero .lead{font-size:16px}
   .info-table{grid-template-columns:minmax(0,1fr)}
 }
+
+/* 캡처 수정: 메뉴 숨김·햄버거·제목 한 줄·버튼 너비·배너 여백 */
+[hidden]{display:none!important}
+.main-nav{display:none}
+.main-nav:not([hidden]){display:flex}
+.menu-btn{flex:0 0 auto;width:46px;height:46px;padding:10px 8px;gap:6px}
+.menu-btn span{flex:0 0 auto;width:28px;height:3px;min-height:3px}
+.hero h1 .hero-line{white-space:nowrap}
+.hero-btns .btn{width:min(320px,78vw);min-width:min(240px,78vw);max-width:320px}
+.cert-strip-inner{padding-left:24px;padding-right:24px}
+@media(max-width:560px){
+  .hero{padding-left:16px;padding-right:16px}
+  .hero h1{font-size:clamp(27px,8.1vw,36px);letter-spacing:-.03em}
+  .hero-btns .btn{width:min(320px,78vw)}
+  .cert-strip-inner{padding:24px 22px}
+  .menu-btn{width:44px;height:44px}
+}
+@media(max-width:380px){
+  .hero h1{font-size:clamp(25px,8.1vw,32px)}
+}
