@@ -6,6 +6,8 @@ const config=window.KEFA_CONFIG||{};
 const PAGES=["home","method","field","cert","faq","instructor"];
 function showPage(){
   let page=(location.hash||"#home").slice(1);
+  // 구글 로그인 후 토큰 해시가 붙어 돌아온 경우 강사전용 화면으로 취급
+  if(page.includes("access_token=")) page="instructor";
   if(!PAGES.includes(page)) page="home";
   $$(".page").forEach(p=>p.hidden=p.dataset.page!==page);
   $$("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===page));
@@ -167,16 +169,49 @@ async function googleLogin(){
     status.textContent="아직 구글 로그인 연결 전입니다. config.js에 Supabase 값을 넣으면 실제 구글 로그인이 됩니다. (README 참고)";
     return;
   }
-  const redirectTo=config.authRedirectTo||(location.origin+location.pathname+"#instructor");
+  // redirect_to에 #instructor 해시를 넣으면 Supabase가 인증 토큰 해시를
+  // 그 뒤에 붙여(#instructor%23access_token=...) 세션을 인식하지 못합니다.
+  // 해시 없이 현재 주소(경로까지만)로 돌아오게 하고, 돌아온 뒤
+  // checkInstructorAccess가 강사전용 화면으로 이동시킵니다.
+  let redirectTo=config.authRedirectTo||(location.origin+location.pathname);
+  redirectTo=redirectTo.split("#")[0];
   const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo}});
   if(error) status.textContent="구글 로그인을 시작하지 못했습니다: "+error.message;
+}
+
+/* 로그인 후 주소에 붙어 온 인증 토큰을 세션으로 처리하고 주소를 정리합니다.
+   정상 형태(#access_token=...)와 예전 오류 형태
+   (#instructor%23access_token=...)를 모두 처리합니다. */
+async function consumeAuthHash(sb){
+  const raw=location.hash||"";
+  if(!raw.includes("access_token=")) return false;
+  const decoded=decodeURIComponent(raw);
+  const params=new URLSearchParams(decoded.slice(decoded.indexOf("access_token=")));
+  const accessToken=params.get("access_token");
+  const refreshToken=params.get("refresh_token");
+  if(accessToken&&refreshToken){
+    await sb.auth.setSession({access_token:accessToken,refresh_token:refreshToken}).catch(()=>null);
+  }
+  // 토큰이 주소에 남지 않게 강사전용 해시로 깨끗이 교체
+  history.replaceState(null,"",location.pathname+location.search+"#instructor");
+  showPage();
+  return true;
 }
 
 async function checkInstructorAccess(){
   const sb=await getSupabase().catch(()=>null);
   if(!sb) return;
+  const returnedFromLogin=await consumeAuthHash(sb);
   const {data:{session}}=await sb.auth.getSession();
   if(!session) return;
+  // 로그인 직후 돌아왔거나 이미 로그인된 상태로 강사전용에 들어온 경우
+  // 강사전용 화면에서 신청/대기/공지 중 맞는 화면을 보여줍니다.
+  if(returnedFromLogin||location.hash==="#instructor"){
+    if(location.hash!=="#instructor"){
+      history.replaceState(null,"",location.pathname+location.search+"#instructor");
+    }
+    showPage();
+  }
   currentUser=session.user;
   const email=currentUser.email||"";
 

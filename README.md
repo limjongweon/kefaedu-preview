@@ -126,7 +126,7 @@ delete from public.admins where email = 'kefa0707@gmail.com';
 window.KEFA_CONFIG = {
   supabaseUrl: "https://xxxx.supabase.co",
   supabaseAnonKey: "anon 키",
-  authRedirectTo: "https://kefaedu.co.kr/#instructor",
+  authRedirectTo: "https://kefaedu.co.kr/",
   demoPreview: false
 };
 ```

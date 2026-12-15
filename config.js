@@ -4,6 +4,6 @@
 window.KEFA_CONFIG = {
   supabaseUrl: "https://grsvyvgrjcjvgnewzvny.supabase.co",
   supabaseAnonKey: "sb_publishable_zBjMY0J0hJLfX2gJsrg4rA_N9Qa_wGi",
-  authRedirectTo: "",
+  authRedirectTo: "", // 비우면 현재 주소로 돌아옵니다. 해시(#instructor)를 넣으면 로그인 세션을 인식하지 못하니 넣지 마세요.
   demoPreview: true
 };

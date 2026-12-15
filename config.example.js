@@ -8,7 +8,7 @@ window.KEFA_CONFIG = {
   supabaseAnonKey: "",
   // 구글 로그인 후 돌아올 주소. 배포 주소와 Supabase Auth Redirect URL에 똑같이 등록하세요.
   // 예: "https://kefaedu.co.kr/#instructor"
-  authRedirectTo: "",
+  authRedirectTo: "", // 비우면 현재 주소로 돌아옵니다. 해시(#instructor)를 넣으면 로그인 세션을 인식하지 못하니 넣지 마세요.
   // 제작 확인용 미리보기 버튼 표시 여부. 실제 배포 때는 반드시 false 로 바꾸세요.
   demoPreview: true
 };
