@@ -486,8 +486,12 @@ const PHRASES=["안녕!","감사합니다","좋아요","최고예요","힘내세
 "궁금해요","알겠어요","잠깐만요","다시 해볼래요","돈을 모아요","저축해요","나눠요","선택해요",
 "수업 시작!","질문 있어요","발표할래요","짝짝짝","웃음 가득","놀랐어요","신나요","졸려요",
 "배고파요","사랑해요","미안해요","괜찮아요","응원해요","함께해요","내일 만나요","잘 자요"];
-let ipImage=null, ipImageDataUrl="", selectedPhrase=0;
+let ipImage=null, ipImageDataUrl="", selectedPhrase=0, generatingPhrase=-1, latestGeneratedImage="";
 const generatedImages={}; // index -> dataUrl (AI 생성 결과)
+function currentDesignImage(){ return generatedImages[selectedPhrase]||latestGeneratedImage||ipImageDataUrl; }
+function setIpStatus(message,kind=""){
+  ["#ipStatus","#ipGenerateStatus"].forEach(sel=>{const el=$(sel); if(el){el.textContent=message; el.classList.toggle("error",kind==="error"); el.classList.toggle("success",kind==="success");}});
+}
 
 function drawEmoticon(canvas,phrase,imgDataUrl){
   const ctx=canvas.getContext("2d"); canvas.width=360; canvas.height=360;
@@ -515,25 +519,28 @@ function renderEmoticons(){
   grid.innerHTML="";
   PHRASES.forEach((phrase,i)=>{
     const card=document.createElement("div");
-    card.className="emoticon-card"+(i===selectedPhrase?" selected":"");
-    card.innerHTML=`<canvas></canvas><span>${phrase}</span>`;
-    card.addEventListener("click",()=>{selectedPhrase=i;renderEmoticons();});
+    card.className="emoticon-card"+(i===selectedPhrase?" selected":"")+(generatedImages[i]?" generated":"")+(i===generatingPhrase?" generating":"");
+    const badge=i===generatingPhrase?"AI 생성 중…":(generatedImages[i]?"AI 적용됨":(i===selectedPhrase?"선택됨":""));
+    card.innerHTML=`<canvas></canvas><span>${phrase}</span>${badge?`<em class="emoticon-badge">${badge}</em>`:""}`;
+    card.addEventListener("click",()=>{selectedPhrase=i;renderEmoticons();renderMockups();setIpStatus(generatedImages[i]?`"${phrase}" 카드에 AI 이미지가 적용되어 있습니다. 다시 생성하면 새 이미지로 바뀝니다.`:`"${phrase}" 카드를 선택했습니다. "선택 카드 AI 생성"을 눌러 주세요.`);});
     grid.appendChild(card);
     drawEmoticon(card.querySelector("canvas"),phrase,generatedImages[i]);
   });
 }
 function renderMockups(){
+  const designImage=currentDesignImage();
+  const applied=!!(generatedImages[selectedPhrase]||latestGeneratedImage);
   const goods=[["티셔츠","#ffffff"],["머그컵","#fdf7e9"],["스티커","#fbe9a7"],["에코백","#f3ead2"]];
   $("#goodsGrid").innerHTML=goods.map(([name,bg])=>`
     <div class="mockup"><div class="stage" style="background:${bg}">
-      ${ipImageDataUrl?`<img src="${ipImageDataUrl}" alt="${name} 디자인">`:"<span style='font-size:64px'>🪙</span>"}
-    </div><p><strong>${name}</strong></p>
+      ${designImage?`<img src="${designImage}" alt="${name} 디자인">`:"<span style='font-size:64px'>🪙</span>"}
+    </div><p><strong>${name}</strong>${applied?` <em class="emoticon-badge">AI 적용됨</em>`:""}</p>
     <button class="btn ghost small" data-download-design="${name}">디자인 PNG 받기</button></div>`).join("");
   const chars=[["홈페이지 마스코트"],["SNS 프로필"],["수업 자료 표지"],["배너"]];
   $("#characterGrid").innerHTML=chars.map(([name])=>`
     <div class="mockup"><div class="stage">
-      ${ipImageDataUrl?`<img src="${ipImageDataUrl}" alt="${name}">`:"<span style='font-size:64px'>🪙</span>"}
-    </div><p><strong>${name}</strong></p>
+      ${designImage?`<img src="${designImage}" alt="${name}">`:"<span style='font-size:64px'>🪙</span>"}
+    </div><p><strong>${name}</strong>${applied?` <em class="emoticon-badge">AI 적용됨</em>`:""}</p>
     <button class="btn ghost small" data-download-design="${name}">PNG 받기</button></div>`).join("");
   $$("[data-download-design]").forEach(b=>b.addEventListener("click",()=>downloadDesign(b.dataset.downloadDesign)));
 }
@@ -543,7 +550,7 @@ function downloadCanvas(canvas,name){
 }
 function downloadDesign(name){
   const canvas=document.createElement("canvas");
-  drawEmoticon(canvas,"",ipImageDataUrl);
+  drawEmoticon(canvas,"",currentDesignImage());
   setTimeout(()=>downloadCanvas(canvas,name),150);
 }
 function geminiErrorGuide(status,detail){
@@ -608,16 +615,24 @@ async function checkGeminiKey(){
   }
 }
 async function generateWithGemini(){
-  const status=$("#ipStatus"), btn=$("#generateOneBtn");
-  const key=localStorage.getItem("kefa_gemini_key")||"";
-  if(!ipImageDataUrl){status.textContent="먼저 내 그림이나 사진을 올려주세요.";return;}
-  if(!key){status.textContent="본인 Gemini API 키를 입력하고 저장하면 표정 변형 생성을 시도합니다. 저장 후 '키 확인'으로 먼저 확인할 수 있습니다.";return;}
-  if(btn) btn.disabled=true;
-  status.textContent="생성 중입니다…";
+  const btn=$("#generateOneBtn");
+  const targetPhrase=selectedPhrase;
+  let key="";
+  const typed=$("#geminiKey")?.value.trim()||"";
+  try{ key=typed||localStorage.getItem("kefa_gemini_key")||""; }catch(e){ key=typed; }
+  if(!ipImageDataUrl){setIpStatus("① 먼저 위에서 내 그림이나 사진을 올려 주세요. 그림이 없으면 AI 생성을 할 수 없습니다.","error");$("#ipFile")?.focus();return;}
+  if(!key){setIpStatus("② Gemini API 키를 붙여넣고 '키 저장'을 눌러 주세요. 키가 없으면 AI 생성을 할 수 없습니다.","error");$("#geminiKey")?.focus();return;}
+  if(typed){
+    try{ localStorage.setItem("kefa_gemini_key",typed); $("#geminiKey").value=""; updateGeminiKeyState("API 키가 이 브라우저에 저장되어 있습니다. 화면에는 표시하지 않습니다."); }catch(e){}
+  }
+  generatingPhrase=targetPhrase;
+  if(btn){btn.disabled=true;btn.textContent="AI 생성 중…";}
+  renderEmoticons();
+  setIpStatus(`"${PHRASES[targetPhrase]}" 카드 이미지를 AI로 생성하고 있습니다. 잠시 기다려 주세요.`);
   try{
     const base64=ipImageDataUrl.split(",")[1];
     const mime=ipImageDataUrl.match(/^data:(.*?);/)[1];
-    const phrase=PHRASES[selectedPhrase];
+    const phrase=PHRASES[targetPhrase];
     const prompt=`Keep the exact same character from the uploaded drawing/photo: same face, hairstyle, colors, outfit, and drawing style. `+
       `Create one cute Korean emoticon sticker that clearly expresses the meaning of "${phrase}" through an exaggerated, easy-to-read facial expression, pose, and hand gesture. `+
       `Make the emotion obvious even at a very small size. Center the character with generous margins on a simple clean solid background. `+
@@ -636,28 +651,40 @@ async function generateWithGemini(){
       const textPart=json.candidates?.[0]?.content?.parts?.find(p=>p.text)?.text||"";
       throw new Error("생성 이미지를 받지 못했습니다."+(reason?` 사유: ${reason}.`:"")+(textPart?` 응답: ${String(textPart).slice(0,200)}`:"")+" 다른 그림으로 다시 시도해 주세요.");
     }
-    generatedImages[selectedPhrase]="data:image/png;base64,"+data;
-    renderEmoticons();
-    status.textContent="생성했습니다. 마음에 들면 PNG로 내려받으세요. 카카오 제안용으로는 본인 그림 바탕과 사람의 수정 과정이 중요합니다.";
+    generatedImages[targetPhrase]="data:image/png;base64,"+data;
+    latestGeneratedImage=generatedImages[targetPhrase];
+    selectedPhrase=targetPhrase;
+    generatingPhrase=-1;
+    renderEmoticons(); renderMockups();
+    setIpStatus(`생성 완료! "${phrase}" 카드와 굿즈·캐릭터 목업에 AI 이미지가 적용됐습니다. 마음에 들면 PNG로 내려받으세요.`,"success");
+    document.querySelector(".emoticon-card.selected")?.scrollIntoView({behavior:"smooth",block:"center"});
   }catch(err){
-    status.textContent="생성에 실패했습니다. "+(err instanceof TypeError
+    generatingPhrase=-1;
+    renderEmoticons();
+    setIpStatus("생성에 실패했습니다. "+(err instanceof TypeError
       ? "네트워크 연결을 확인해 주세요."
-      : err.message);
+      : err.message),"error");
   }finally{
-    if(btn) btn.disabled=false;
+    generatingPhrase=-1;
+    if(btn){btn.disabled=false;btn.textContent="선택 카드 AI 생성";}
   }
 }
 function updateGeminiKeyState(message){
-  const input=$("#geminiKey"), status=$("#geminiKeyStatus");
+  const input=$("#geminiKey"), status=$("#geminiKeyStatus"), saveBtn=$("#saveKeyBtn");
   if(!input||!status) return;
   let saved=false;
   try{ saved=!!localStorage.getItem("kefa_gemini_key"); }catch(err){}
+  const typing=!!input.value.trim();
+  if(saveBtn){
+    saveBtn.textContent=typing?"키 저장":(saved?"✓ 저장되었습니다":"키 저장");
+    saveBtn.classList.toggle("saved",saved&&!typing);
+  }
   input.placeholder=saved
     ? "저장됨 (새 키를 넣으면 교체됩니다)"
     : "브라우저에만 보관됩니다";
   status.textContent=message!==undefined
     ? message
-    : (saved ? "API 키가 이 브라우저에 저장되어 있습니다." : "");
+    : (typing ? "새 키를 입력했습니다. '키 저장'을 눌러 주세요." : (saved ? "API 키가 이 브라우저에 저장되어 있습니다." : ""));
 }
 function bindIpStudio(){
   updateGeminiKeyState();
@@ -666,9 +693,11 @@ function bindIpStudio(){
     const reader=new FileReader();
     reader.onload=()=>{
       ipImageDataUrl=reader.result;
+      Object.keys(generatedImages).forEach(k=>delete generatedImages[k]);
+      latestGeneratedImage=""; generatingPhrase=-1;
       const prev=$("#ipPreview"); prev.src=ipImageDataUrl; prev.hidden=false;
       renderEmoticons(); renderMockups();
-      $("#ipStatus").textContent="그림을 올렸습니다. 문구 카드를 눌러 선택해 보세요.";
+      setIpStatus("그림을 올렸습니다. 키를 저장하고 문구 카드를 선택한 뒤 AI 생성을 눌러 주세요.","success");
     };
     reader.readAsDataURL(file);
   });
@@ -698,6 +727,7 @@ function bindIpStudio(){
       updateGeminiKeyState("API 키를 지우지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
     }
   });
+  $("#geminiKey")?.addEventListener("input",()=>updateGeminiKeyState());
   $("#checkKeyBtn")?.addEventListener("click",checkGeminiKey);
   $("#generateOneBtn")?.addEventListener("click",generateWithGemini);
   $("#downloadSelectedBtn")?.addEventListener("click",()=>{
