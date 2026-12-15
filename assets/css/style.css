@@ -272,3 +272,14 @@ details.faq p{margin:12px 0 2px}
 @media(max-width:380px){
   .hero h1{font-size:clamp(25px,8.1vw,32px)}
 }
+
+/* 자격증 배너 의도한 두 줄 */
+.cert-strip-text{text-align:center}
+.cert-strip-line{display:block;white-space:nowrap}
+.cert-strip-text strong{font-size:clamp(19px,5.4vw,24px);line-height:1.45}
+.cert-strip-text span{font-size:clamp(15px,4.35vw,20px);line-height:1.55;margin-top:2px}
+@media(max-width:380px){
+  .cert-strip-inner{padding-left:14px;padding-right:14px}
+  .cert-strip-text strong{font-size:clamp(17px,5.2vw,20px)}
+  .cert-strip-text span{font-size:clamp(13.5px,4.15vw,16px);letter-spacing:-.02em}
+}
