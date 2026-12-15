@@ -362,7 +362,7 @@ async function loadPhotos(){
   };
   $("#instructorGallery").innerHTML=data.map(card).join("");
   const pub=data.filter(p=>p.visibility==="public");
-  if(pub.length) $("#publicGallery").innerHTML=pub.map(card).join("");
+  if(pub.length){const g=$("#publicGallery");g.hidden=false;g.innerHTML=pub.map(card).join("");}
 }
 async function uploadPhoto(e){
   e.preventDefault();
