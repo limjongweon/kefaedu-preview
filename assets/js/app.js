@@ -575,7 +575,20 @@ async function generateWithGemini(){
     status.textContent="생성에 실패했습니다. 키와 사용량을 확인해 주세요. ("+err.message+")";
   }
 }
+function updateGeminiKeyState(message){
+  const input=$("#geminiKey"), status=$("#geminiKeyStatus");
+  if(!input||!status) return;
+  let saved=false;
+  try{ saved=!!localStorage.getItem("kefa_gemini_key"); }catch(err){}
+  input.placeholder=saved
+    ? "저장됨 (새 키를 넣으면 교체됩니다)"
+    : "브라우저에만 보관됩니다";
+  status.textContent=message!==undefined
+    ? message
+    : (saved ? "API 키가 이 브라우저에 저장되어 있습니다." : "");
+}
 function bindIpStudio(){
+  updateGeminiKeyState();
   $("#ipFile")?.addEventListener("change",e=>{
     const file=e.target.files[0]; if(!file) return;
     const reader=new FileReader();
@@ -588,13 +601,30 @@ function bindIpStudio(){
     reader.readAsDataURL(file);
   });
   $("#saveKeyBtn")?.addEventListener("click",()=>{
-    const key=$("#geminiKey").value.trim();
-    if(key){localStorage.setItem("kefa_gemini_key",key);$("#geminiKey").value="";
-      $("#ipStatus").textContent="API 키를 이 브라우저에만 저장했습니다. 화면에는 표시하지 않습니다.";}
+    const input=$("#geminiKey"), key=input.value.trim();
+    if(!key){
+      updateGeminiKeyState("키를 먼저 붙여넣어 주세요.");
+      input.focus();
+      return;
+    }
+    try{
+      localStorage.setItem("kefa_gemini_key",key);
+      if(localStorage.getItem("kefa_gemini_key")!==key) throw new Error("저장 확인 실패");
+      input.value="";
+      updateGeminiKeyState("API 키가 이 브라우저에 저장되어 있습니다. 화면에는 표시하지 않습니다.");
+    }catch(err){
+      updateGeminiKeyState("API 키 저장에 실패했습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
+    }
   });
   $("#clearKeyBtn")?.addEventListener("click",()=>{
-    localStorage.removeItem("kefa_gemini_key");
-    $("#ipStatus").textContent="API 키를 지웠습니다.";
+    try{
+      localStorage.removeItem("kefa_gemini_key");
+      if(localStorage.getItem("kefa_gemini_key")) throw new Error("삭제 확인 실패");
+      $("#geminiKey").value="";
+      updateGeminiKeyState("API 키를 지웠습니다.");
+    }catch(err){
+      updateGeminiKeyState("API 키를 지우지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.");
+    }
   });
   $("#generateOneBtn")?.addEventListener("click",generateWithGemini);
   $("#downloadSelectedBtn")?.addEventListener("click",()=>{
